@@ -42,7 +42,7 @@ button{cursor:pointer}
 .pill:hover{border-color:#fff}
 .pill .ig{display:none}@media(max-width:600px){.pill .ig{display:inline}}.pill svg{width:18px;height:18px;flex:none;margin-right:8px}
 
-.bar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.bar{position:sticky;top:var(--navh,0px);z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .bar .row{display:flex;gap:10px;align-items:center;padding-top:12px}
 .search{flex:1;position:relative}
 .search input{width:100%;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--tint);padding:0 14px 0 42px;font-size:16px}
@@ -62,9 +62,9 @@ select.sort{height:46px;border-radius:12px;border:1px solid var(--line);backgrou
 .chip span{color:var(--soft);font-weight:500;margin-left:4px}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .chip[aria-pressed=true] span{color:inherit;opacity:.7}
-.nav{background:var(--band);border-top:1px solid #262626}
+.nav{background:var(--band);border-top:1px solid #262626;position:sticky;top:0;z-index:21}
 .nav .wrap{display:flex;flex-wrap:wrap;gap:4px 26px;padding-block:12px;font-size:15px;font-weight:600}
-.nav a{text-decoration:none;color:#cfcac6;white-space:nowrap;min-height:32px;display:inline-flex;align-items:center}.nav a:hover{color:#fff}
+.nav a{text-decoration:none;color:#cfcac6;white-space:nowrap;min-height:32px;display:inline-flex;align-items:center}.nav a:hover,.nav a[aria-current=true]{color:#fff}.nav a[aria-current=true]{box-shadow:inset 0 -2px 0 #fff}
 
 /* vitrine */
 .count{color:var(--soft);font-size:14px;margin:18px 0 12px}
@@ -577,11 +577,37 @@ function hide(){if(!open)return;$(open).classList.remove('on');$('shade').classL
 
 /* ---------- eventos ---------- */
 $('chips').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;cat=b.dataset.c;chips();render();$('catalogo').scrollIntoView({block:'start'})});
+/* topo fixo: o menu de seções (computador) fica em cima e a barra de busca logo abaixo */
+function alturas(){
+  const nav=$('nav'),nh=nav&&nav.offsetParent!==null?nav.offsetHeight:0;
+  document.documentElement.style.setProperty('--navh',nh+'px');
+  document.documentElement.style.scrollPaddingTop=(nh+document.querySelector('.bar').offsetHeight+12)+'px';
+}
+try{new ResizeObserver(alturas).observe(document.querySelector('.bar'))}catch(e){}
+window.addEventListener('resize',alturas);alturas();
+/* o menu do celular acompanha a seção que está na tela */
+let menuTrava=0;
+function secaoAtual(){
+  const lim=document.querySelector('.bar').getBoundingClientRect().bottom+60,ids=['historia','revenda','entrega','parceiras'];
+  let v='catalogo';
+  for(const id of ids){const el=$(id);if(el&&!el.hidden&&el.getBoundingClientRect().top<=lim)v=id}
+  if(innerHeight+scrollY>=document.documentElement.scrollHeight-4&&v!=='catalogo'){const vis=ids.filter(id=>$(id)&&!$(id).hidden);if(vis.length)v=vis[vis.length-1]}
+  return v;
+}
+function menuAtual(){
+  const atual=secaoAtual();
+  document.querySelectorAll('#nav a').forEach(x=>x.setAttribute('aria-current',x.getAttribute('href')==='#'+atual?'true':'false'));
+  const sel=$('catSel');if(!sel||!sel.offsetParent)return;
+  if(Date.now()-menuTrava<1200)return;              // deixa a rolagem do clique terminar
+  const v=atual==='catalogo'?cat:'sec:'+atual;
+  if(sel.value!==v&&[...sel.options].some(o=>o.value===v))sel.value=v;
+}
+let menuRaf=0;window.addEventListener('scroll',()=>{if(!menuRaf)menuRaf=requestAnimationFrame(()=>{menuRaf=0;menuAtual()})},{passive:true});
 $('q').addEventListener('input',render);
 $('sort').addEventListener('change',()=>{$('sort2').value=$('sort').value;render()});
 $('sort2').addEventListener('change',()=>{$('sort').value=$('sort2').value;render()});
 $('catSel').addEventListener('change',()=>{const v=$('catSel').value;
-  if(v.startsWith('sec:')){const el=$(v.slice(4));if(el)el.scrollIntoView({block:'start'});$('catSel').value=cat;return}
+  if(v.startsWith('sec:')){const el=$(v.slice(4));if(el){menuTrava=Date.now();el.scrollIntoView({block:'start'})}return}
   cat=v;chips();render();$('catalogo').scrollIntoView({block:'start'})});
 document.addEventListener('click',e=>{
   const o=e.target.closest('[data-open]');if(o){openP(o.dataset.open);return}
