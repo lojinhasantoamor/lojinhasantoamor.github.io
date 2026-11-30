@@ -208,6 +208,11 @@ body.locked{overflow:hidden}
 .prog i b{display:block;height:100%;background:currentColor;border-radius:3px}
 .rev{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px;align-items:center}.rev .btns{margin:0}
 .legal{flex-basis:100%;border-top:1px solid #2a2a2a;padding-top:16px;font-size:13px;color:#9d9894;display:grid;gap:4px}
+.sk .skimg{aspect-ratio:1;background:var(--tint)}
+.sk i{display:block;height:12px;border-radius:6px;background:var(--tint);margin:4px 0}
+.sk i.s{width:60%}.sk i.p{width:40%;height:18px;margin-top:14px}
+.sk .skimg,.sk i{background:linear-gradient(90deg,var(--tint) 0%,var(--line) 50%,var(--tint) 100%);background-size:200% 100%;animation:sh 1.2s linear infinite}
+@keyframes sh{to{background-position:-200% 0}}
 @media(max-width:860px){.rev{grid-template-columns:1fr}}
 @media(max-width:860px){.two,.story{grid-template-columns:1fr}.story .logo{width:120px}}
 @media(max-width:700px){
@@ -223,8 +228,8 @@ body.locked{overflow:hidden}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
-<body class="locked">
-<div id="gate"><div class="box"><div class="logo" role="img" aria-label="Santo Amor"></div><h1>Catálogo Santo Amor</h1><p id="gateMsg">Carregando o catálogo…</p>
+<body>
+<div id="gate" hidden><div class="box"><div class="logo" role="img" aria-label="Santo Amor"></div><h1>Catálogo Santo Amor</h1><p id="gateMsg">Carregando o catálogo…</p>
 <button class="btn ghost" id="gateRetry" hidden style="color:#fff;border-color:#444">Tentar de novo</button>
 <div class="btns" id="gBtns"></div></div></div>
 
@@ -233,7 +238,7 @@ body.locked{overflow:hidden}
   <div class="logo" role="img" aria-label="Santo Amor"></div>
   <div>
    <h1 id="hTitulo">Catálogo Santo Amor</h1>
-   <p id="hSub"></p>
+   <p id="hSub">Artigos religiosos católicos escolhidos com carinho para levar fé, esperança e amor. Monte seu carrinho e envie o pedido pelo WhatsApp.</p>
   </div>
   <div class="contacts" id="hContatos"></div>
  </div>
@@ -258,25 +263,25 @@ body.locked{overflow:hidden}
 
 <main id="catalogo" class="wrap">
  <div class="status"><p class="count" id="count" aria-live="polite"></p></div>
- <div class="grid" id="grid"><div class="loading">Carregando o catálogo…</div></div>
+ <div class="grid" id="grid" aria-busy="true"><div class="card sk" aria-hidden="true"><div class="skimg"></div><div class="bd"><i></i><i class="s"></i><i class="p"></i></div></div><div class="card sk" aria-hidden="true"><div class="skimg"></div><div class="bd"><i></i><i class="s"></i><i class="p"></i></div></div><div class="card sk" aria-hidden="true"><div class="skimg"></div><div class="bd"><i></i><i class="s"></i><i class="p"></i></div></div><div class="card sk" aria-hidden="true"><div class="skimg"></div><div class="bd"><i></i><i class="s"></i><i class="p"></i></div></div><div class="card sk" aria-hidden="true"><div class="skimg"></div><div class="bd"><i></i><i class="s"></i><i class="p"></i></div></div><div class="card sk" aria-hidden="true"><div class="skimg"></div><div class="bd"><i></i><i class="s"></i><i class="p"></i></div></div><div class="card sk" aria-hidden="true"><div class="skimg"></div><div class="bd"><i></i><i class="s"></i><i class="p"></i></div></div><div class="card sk" aria-hidden="true"><div class="skimg"></div><div class="bd"><i></i><i class="s"></i><i class="p"></i></div></div><div class="card sk" aria-hidden="true"><div class="skimg"></div><div class="bd"><i></i><i class="s"></i><i class="p"></i></div></div><div class="card sk" aria-hidden="true"><div class="skimg"></div><div class="bd"><i></i><i class="s"></i><i class="p"></i></div></div></div>
 </main>
 
-<section class="band alt" id="historia">
+<section class="band alt" id="historia" hidden>
  <div class="wrap story">
   <div class="logo" role="img" aria-label="Santo Amor"></div>
   <div><h2 id="sTit"></h2><div id="sTxt"></div><p style="font-weight:700" id="sAss"></p></div>
  </div>
 </section>
 
-<section class="band dark" id="revenda">
+<section class="band dark" id="revenda" hidden>
  <div class="wrap rev"><div><h2 id="rTit"></h2><p class="lede" id="rTxt" style="color:#e6e1dd;margin:0"></p></div><div class="btns" id="rBtns"></div></div>
 </section>
 
-<section class="band" id="entrega">
+<section class="band" id="entrega" hidden>
  <div class="wrap"><h2 id="aTit"></h2><div class="info" id="aList"></div></div>
 </section>
 
-<section class="band alt" id="parceiras">
+<section class="band alt" id="parceiras" hidden>
  <div class="wrap"><h2 id="lTit"></h2><p class="lede" id="lTxt"></p><div class="partners" id="lList"></div></div>
 </section>
 
@@ -414,11 +419,14 @@ const one=()=>LOJA.contatos.length===1;
 const ola=c=>one()?'Olá!':'Olá, '+c.nome+'!';
 function contactButtons(prefix,single,txt){return LOJA.contatos.map((c,i)=>`<a class="btn wa" href="${wa(i,txt?txt(c):'')}" target="_blank" rel="noopener">${WAICON}${esc(prefix+c.nome)}</a>`).join('')}
 function gateButtons(list){if(list&&list.length){LOJA.contatos=list}$('gBtns').innerHTML=contactButtons('Falar com ');$('gBtns').style.gridTemplateColumns=one()?'1fr':''}
+function hero(l){
+  $('hContatos').innerHTML=l.contatos.map((c,i)=>`<a class="pill" href="${wa(i)}" target="_blank" rel="noopener">${WAICON.replace('<svg','<svg style="margin-right:8px"')}${esc(c.nome)}<span class="num">&nbsp;· ${esc(c.telefone)}</span></a>`).join('')+
+    (l.instagram?`<a class="pill" href="https://www.instagram.com/${encodeURIComponent(l.instagram.replace(/^@/,''))}/" target="_blank" rel="noopener">${IG.replace('<svg','<svg style="margin-right:8px"')}<span class="num">@${esc(l.instagram.replace(/^@/,''))}</span><span class="ig">Instagram</span></a>`:'');
+}
 function renderLoja(l){
   if(!l)return;LOJA=l;const sec=(id,on)=>{$(id).hidden=!on;const n=document.querySelector(`#nav [data-sec="${id}"]`);if(n)n.hidden=!on};
   document.title=l.titulo||'Catálogo';$('hTitulo').textContent=l.titulo||'';$('hSub').textContent=l.subtitulo||'';
-  $('hContatos').innerHTML=l.contatos.map((c,i)=>`<a class="pill" href="${wa(i)}" target="_blank" rel="noopener">${WAICON.replace('<svg','<svg style="margin-right:8px"')}${esc(c.nome)}<span class="num">&nbsp;· ${esc(c.telefone)}</span></a>`).join('')+
-    (l.instagram?`<a class="pill" href="https://www.instagram.com/${encodeURIComponent(l.instagram.replace(/^@/,''))}/" target="_blank" rel="noopener">${IG.replace('<svg','<svg style="margin-right:8px"')}<span class="num">@${esc(l.instagram.replace(/^@/,''))}</span><span class="ig">Instagram</span></a>`:'');
+  hero(l);
   sec('historia',l.historia_mostrar);$('sTit').textContent=l.historia_titulo||'';$('sTxt').innerHTML=paras(l.historia_texto);$('sAss').textContent=l.historia_assinatura||'';
   $('promo').hidden=!promoOn();$('promoTxt').textContent=l.promo_texto||'';
   sec('revenda',l.revenda_mostrar);$('rTit').textContent=l.revenda_titulo||'';$('rTxt').textContent=l.revenda_texto||'';
@@ -448,7 +456,8 @@ function apply(data){
   chips();render();reconcile();drawCart();
   if(cur&&$('modal').classList.contains('on')){const id=cur.id;byId[id]?openP(id,true):hide()}
 }
-const pic=(c,o)=>{const f=(o&&o.foto)||c.foto;return f&&PHOTO[f]?`<img src="${PHOTO[f]}" alt="${esc(c.nome)}" loading="lazy">`:'<div class="noimg"><div class="logo"></div></div>'};
+let PLAIN=false;
+const pic=(c,o)=>{const f=(o&&o.foto)||c.foto;const u=f&&(PHOTO[f]||(PLAIN?f:''));return u?`<img src="${u}" alt="${esc(c.nome)}" loading="lazy">`:'<div class="noimg"><div class="logo"></div></div>'};
 function chips(){
   const n={todos:CARDS.length};CARDS.forEach(c=>n[c.cat]=(n[c.cat]||0)+1);
   $('chips').innerHTML=[['todos','Todos'],...Object.entries(D.categorias).filter(([k])=>n[k])].map(([k,l])=>`<button class="chip" data-c="${esc(k)}" aria-pressed="${k===cat}">${esc(l)}<span>${n[k]||0}</span></button>`).join('');
@@ -596,19 +605,39 @@ $('clear').addEventListener('click',()=>{const b=$('clear');if(b.dataset.sure){c
 document.addEventListener('keydown',e=>{if(e.key==='Escape')hide();if(e.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$('q').focus()}});
 
 /* ---------- início ---------- */
-gateButtons();
+const abrir=()=>{document.body.classList.remove('locked');$('gate').hidden=true;$('grid').removeAttribute('aria-busy')};
+async function getPlain(viaApi){
+  // catálogo público: arquivo pequeno e aberto. Pages primeiro (rápido); API do GitHub para conferir o mais novo
+  const host=location.hostname;let url='catalogo.json?t='+Date.now(),h={};
+  if(viaApi){if(!host.endsWith('.github.io'))return null;const owner=host.split('.')[0],seg=location.pathname.split('/').filter(Boolean)[0];
+    url=`https://api.github.com/repos/${owner}/${seg&&!seg.includes('.')?seg:host}/contents/catalogo.json`;h={Accept:'application/vnd.github.raw+json'}}
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);
+  try{const r=await fetch(url,{cache:'no-store',signal:c.signal,headers:h});clearTimeout(t);
+    if(r.status===404)return 'nao';if(!r.ok)return null;const d=await r.json();return d&&d.cards?d:null}catch(e){clearTimeout(t);return null}
+}
+function aplicarPlain(d){if(!d||typeof d!=='object')return;if(D&&D.atualizado&&d.atualizado&&d.atualizado<=D.atualizado&&PLAIN)return;PLAIN=true;apply(d);store.set('cat_cache',d);abrir()}
+async function atualizarPlain(){const a=await getPlain(true);if(a&&a!=='nao')aplicarPlain(a)}
+hero(LOJA);gateButtons();
 ACC=readLink();
 async function boot(){
+  const cache=store.get('cat_cache',null);
+  if(cache&&cache.cards){PLAIN=true;apply(cache);abrir()}          // visita de volta: abre na hora
+  const d=await getPlain(false);
+  if(d&&d!=='nao'){aplicarPlain(d);atualizarPlain();return}
+  if(d===null&&cache){atualizarPlain();return}                     // sem internet agora: fica com o que tinha
+  // catálogo restrito (criptografado)
+  if(d==='nao')store.del('cat_cache');
   const had=!!ACC,r=await loadData();
   if(r==='negado'){store.del('acc');ACC=null;locked(had?'Este link de acesso expirou ou foi cancelado. Peça um novo link pelo WhatsApp.':'Este catálogo é restrito. Para ver, peça o link de acesso pelo WhatsApp.');return}
   if(r==='erro'&&!D){locked('Não foi possível carregar o catálogo agora. Confira sua internet e tente de novo.');$('gateRetry').hidden=false;return}
-  document.body.classList.remove('locked');$('gate').hidden=true;
+  abrir();
 }
 $('gateRetry').addEventListener('click',()=>{$('gateRetry').hidden=true;$('gateMsg').textContent='Carregando…';boot()});
 boot();
 window.addEventListener('hashchange',()=>{if(/^#[0-9a-f]{8}\./.test(location.hash)){ACC=readLink();$('gateMsg').textContent='Carregando o catálogo…';boot()}});
-setInterval(()=>{if(D&&!document.hidden)loadData(1).then(r=>{if(r==='negado'){store.del('acc');location.reload()}})},90000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&D)loadData(1)});
+const recarregar=()=>{if(!D||document.hidden)return;if(PLAIN){getPlain(false).then(d=>{if(d&&d!=='nao')aplicarPlain(d)});atualizarPlain()}else loadData(1).then(r=>{if(r==='negado'){store.del('acc');location.reload()}})};
+setInterval(recarregar,90000);
+document.addEventListener('visibilitychange',recarregar);
 
 }
 </script>
