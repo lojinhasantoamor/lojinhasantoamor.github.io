@@ -62,8 +62,9 @@ select.sort{height:46px;border-radius:12px;border:1px solid var(--line);backgrou
 .chip span{color:var(--soft);font-weight:500;margin-left:4px}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .chip[aria-pressed=true] span{color:inherit;opacity:.7}
-.nav{display:flex;gap:18px;font-size:14px;font-weight:600;padding-bottom:10px;overflow-x:auto;scrollbar-width:none}
-.nav a{flex:none;text-decoration:none;color:var(--soft);white-space:nowrap}.nav a:hover{color:var(--ink)}
+.nav{background:var(--band);border-top:1px solid #262626}
+.nav .wrap{display:flex;flex-wrap:wrap;gap:4px 26px;padding-block:12px;font-size:15px;font-weight:600}
+.nav a{text-decoration:none;color:#cfcac6;white-space:nowrap;min-height:32px;display:inline-flex;align-items:center}.nav a:hover{color:#fff}
 
 /* vitrine */
 .count{color:var(--soft);font-size:14px;margin:18px 0 12px}
@@ -218,7 +219,7 @@ body.locked{overflow:hidden}
  .chips{display:none}.catrow{display:flex}
  .card .price small:first-child{display:block;font-size:11px;line-height:1.1}.card .ft{align-items:flex-end}
 }
-@media(max-width:600px){.nav{display:none}.contacts{display:flex;flex-wrap:wrap;gap:8px}.contacts .pill{flex:1 1 auto;justify-content:center;padding:0 14px;font-size:14px}.pill .num{display:none}.grid2,.btns{grid-template-columns:1fr}}
+@media(max-width:600px){.nav .wrap{gap:2px 18px;font-size:14px;padding-block:8px}.contacts{display:flex;flex-wrap:wrap;gap:8px}.contacts .pill{flex:1 1 auto;justify-content:center;padding:0 14px;font-size:14px}.pill .num{display:none}.grid2,.btns{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
@@ -238,6 +239,7 @@ body.locked{overflow:hidden}
  </div>
 </section>
 
+<nav class="nav" id="nav" aria-label="Seções"><div class="wrap"><a href="#catalogo">Produtos</a><a href="#historia" data-sec="historia">Nossa história</a><a href="#revenda" data-sec="revenda">Revenda</a><a href="#entrega" data-sec="entrega">Antes de pedir</a><a href="#parceiras" data-sec="parceiras">Lojas parceiras</a></div></nav>
 <div class="promo" id="promo" hidden><div class="wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7Zm0 0h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7Z"/></svg><span id="promoTxt"></span></div></div>
 <div class="bar">
  <div class="wrap">
@@ -251,7 +253,6 @@ body.locked{overflow:hidden}
   </div>
   <div class="chips" id="chips" role="toolbar" aria-label="Categorias"></div>
   <div class="catrow"><select id="catSel" aria-label="Categoria"></select><select id="sort2" aria-label="Ordenar"><option value="cat">Ordem</option><option value="asc">Menor preço</option><option value="desc">Maior preço</option><option value="az">A–Z</option></select></div>
-  <nav class="nav" id="nav"><a href="#catalogo">Produtos</a><a href="#historia" data-sec="historia">Nossa história</a><a href="#revenda" data-sec="revenda">Revenda</a><a href="#entrega" data-sec="entrega">Antes de pedir</a><a href="#parceiras" data-sec="parceiras">Lojas parceiras</a></nav>
  </div>
 </div>
 
