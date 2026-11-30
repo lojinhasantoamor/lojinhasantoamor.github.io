@@ -79,6 +79,7 @@ select.sort{height:46px;border-radius:12px;border:1px solid var(--line);backgrou
 .card .ft{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:8px}
 .price{font-weight:800;font-size:17px;white-space:nowrap}
 .price small{font-weight:600;font-size:12px;color:var(--soft)}
+.card .price small:first-child{display:block;font-size:12px;line-height:1.1}.card .ft{align-items:flex-end}
 .add{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--tint);display:grid;place-items:center;flex:none}
 .add:hover{background:var(--ink);color:var(--bg)}
 .add svg{width:20px;height:20px}
@@ -217,7 +218,6 @@ body.locked{overflow:hidden}
  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
  .card .bd{padding:10px 10px 12px}.cartbtn .lbl,select.sort{display:none}
  .chips{display:none}.catrow{display:flex}
- .card .price small:first-child{display:block;font-size:11px;line-height:1.1}.card .ft{align-items:flex-end}
 }
 @media(max-width:600px){.nav .wrap{gap:2px 18px;font-size:14px;padding-block:8px}.contacts{display:flex;flex-wrap:wrap;gap:8px}.contacts .pill{flex:1 1 auto;justify-content:center;padding:0 14px;font-size:14px}.pill .num{display:none}.grid2,.btns{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
