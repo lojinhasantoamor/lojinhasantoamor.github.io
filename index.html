@@ -224,7 +224,7 @@ body.locked{overflow:hidden}
  .card .bd{padding:10px 10px 12px}.cartbtn .lbl,select.sort{display:none}
  .chips{display:none}.catrow{display:flex}
 }
-@media(max-width:600px){.nav .wrap{gap:2px 18px;font-size:14px;padding-block:8px}.contacts{display:flex;flex-wrap:wrap;gap:8px}.contacts .pill{flex:1 1 auto;justify-content:center;padding:0 14px;font-size:14px}.pill .num{display:none}.grid2,.btns{grid-template-columns:1fr}}
+@media(max-width:600px){.nav{display:none}.contacts{display:flex;flex-wrap:wrap;gap:8px}.contacts .pill{flex:1 1 auto;justify-content:center;padding:0 14px;font-size:14px}.pill .num{display:none}.grid2,.btns{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
@@ -257,7 +257,7 @@ body.locked{overflow:hidden}
    <button class="cartbtn" id="openCart" aria-label="Abrir carrinho"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a1 1 0 0 0 1 .8h9.6a1 1 0 0 0 1-.8L21 7H6"/></svg><span class="lbl">Carrinho</span><span class="badge" id="badge">0</span></button>
   </div>
   <div class="chips" id="chips" role="toolbar" aria-label="Categorias"></div>
-  <div class="catrow"><select id="catSel" aria-label="Categoria"></select><select id="sort2" aria-label="Ordenar"><option value="cat">Ordem</option><option value="asc">Menor preço</option><option value="desc">Maior preço</option><option value="az">A–Z</option></select></div>
+  <div class="catrow"><select id="catSel" aria-label="Menu: categorias e seções"></select><select id="sort2" aria-label="Ordenar"><option value="cat">Ordem</option><option value="asc">Menor preço</option><option value="desc">Maior preço</option><option value="az">A–Z</option></select></div>
  </div>
 </div>
 
@@ -461,7 +461,9 @@ const pic=(c,o)=>{const f=(o&&o.foto)||c.foto;const u=f&&(PHOTO[f]||(PLAIN?f:'')
 function chips(){
   const n={todos:CARDS.length};CARDS.forEach(c=>n[c.cat]=(n[c.cat]||0)+1);
   $('chips').innerHTML=[['todos','Todos'],...Object.entries(D.categorias).filter(([k])=>n[k])].map(([k,l])=>`<button class="chip" data-c="${esc(k)}" aria-pressed="${k===cat}">${esc(l)}<span>${n[k]||0}</span></button>`).join('');
-  $('catSel').innerHTML=[['todos','Todas as categorias'],...Object.entries(D.categorias).filter(([k])=>n[k])].map(([k,l])=>`<option value="${esc(k)}" ${k===cat?'selected':''}>${esc(l)}</option>`).join('');
+  const secs=[...document.querySelectorAll('#nav a[data-sec]')].filter(x=>!x.hidden).map(x=>[x.dataset.sec,x.textContent]);
+  $('catSel').innerHTML='<optgroup label="Produtos">'+[['todos','Todos os produtos'],...Object.entries(D.categorias).filter(([k])=>n[k])].map(([k,l])=>`<option value="${esc(k)}" ${k===cat?'selected':''}>${esc(l)}</option>`).join('')+'</optgroup>'+
+    (secs.length?'<optgroup label="Ir para">'+secs.map(([k,l])=>`<option value="sec:${esc(k)}">${esc(l)}</option>`).join('')+'</optgroup>':'');
 }
 function render(){
   const q=norm($('q').value.trim()),srt=$('sort').value;
@@ -578,7 +580,9 @@ $('chips').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(
 $('q').addEventListener('input',render);
 $('sort').addEventListener('change',()=>{$('sort2').value=$('sort').value;render()});
 $('sort2').addEventListener('change',()=>{$('sort').value=$('sort2').value;render()});
-$('catSel').addEventListener('change',()=>{cat=$('catSel').value;chips();render();$('catalogo').scrollIntoView({block:'start'})});
+$('catSel').addEventListener('change',()=>{const v=$('catSel').value;
+  if(v.startsWith('sec:')){const el=$(v.slice(4));if(el)el.scrollIntoView({block:'start'});$('catSel').value=cat;return}
+  cat=v;chips();render();$('catalogo').scrollIntoView({block:'start'})});
 document.addEventListener('click',e=>{
   const o=e.target.closest('[data-open]');if(o){openP(o.dataset.open);return}
   if(e.target.closest('[data-close]')||e.target.id==='shade'){hide();return}
