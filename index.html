@@ -53,7 +53,10 @@ select.sort{height:46px;border-radius:12px;border:1px solid var(--line);backgrou
 .badge{min-width:22px;height:22px;border-radius:11px;background:var(--rose);color:#fff;font-size:12px;display:grid;place-items:center;padding:0 6px}
 .bump{animation:bump .35s}
 @keyframes bump{50%{transform:scale(1.15)}}
-.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0;scrollbar-width:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:12px 0}
+.catrow{display:none;gap:8px;padding:10px 0}
+.catrow select{height:44px;border-radius:12px;border:1px solid var(--line);background:var(--tint);padding:0 10px;font-size:16px;font-weight:600}
+.catrow #catSel{flex:1 1 62%;min-width:0}.catrow #sort2{flex:1 1 38%;min-width:0}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:600;white-space:nowrap}
 .chip span{color:var(--soft);font-weight:500;margin-left:4px}
@@ -212,8 +215,10 @@ body.locked{overflow:hidden}
  .modal.on{transform:none}.modal .pic img{max-height:42vh}
  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
  .card .bd{padding:10px 10px 12px}.cartbtn .lbl,select.sort{display:none}
+ .chips{display:none}.catrow{display:flex}
+ .card .price small:first-child{display:block;font-size:11px;line-height:1.1}.card .ft{align-items:flex-end}
 }
-@media(max-width:600px){.nav{display:none}.contacts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.contacts .pill{justify-content:center;padding:0 8px;font-size:13px}.pill .num{display:none}.grid2,.btns{grid-template-columns:1fr}}
+@media(max-width:600px){.nav{display:none}.contacts{display:flex;flex-wrap:wrap;gap:8px}.contacts .pill{flex:1 1 auto;justify-content:center;padding:0 14px;font-size:14px}.pill .num{display:none}.grid2,.btns{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
@@ -245,6 +250,7 @@ body.locked{overflow:hidden}
    <button class="cartbtn" id="openCart" aria-label="Abrir carrinho"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a1 1 0 0 0 1 .8h9.6a1 1 0 0 0 1-.8L21 7H6"/></svg><span class="lbl">Carrinho</span><span class="badge" id="badge">0</span></button>
   </div>
   <div class="chips" id="chips" role="toolbar" aria-label="Categorias"></div>
+  <div class="catrow"><select id="catSel" aria-label="Categoria"></select><select id="sort2" aria-label="Ordenar"><option value="cat">Ordem</option><option value="asc">Menor preço</option><option value="desc">Maior preço</option><option value="az">A–Z</option></select></div>
   <nav class="nav" id="nav"><a href="#catalogo">Produtos</a><a href="#historia" data-sec="historia">Nossa história</a><a href="#revenda" data-sec="revenda">Revenda</a><a href="#entrega" data-sec="entrega">Antes de pedir</a><a href="#parceiras" data-sec="parceiras">Lojas parceiras</a></nav>
  </div>
 </div>
@@ -445,6 +451,7 @@ const pic=(c,o)=>{const f=(o&&o.foto)||c.foto;return f&&PHOTO[f]?`<img src="${PH
 function chips(){
   const n={todos:CARDS.length};CARDS.forEach(c=>n[c.cat]=(n[c.cat]||0)+1);
   $('chips').innerHTML=[['todos','Todos'],...Object.entries(D.categorias).filter(([k])=>n[k])].map(([k,l])=>`<button class="chip" data-c="${esc(k)}" aria-pressed="${k===cat}">${esc(l)}<span>${n[k]||0}</span></button>`).join('');
+  $('catSel').innerHTML=[['todos','Todas as categorias'],...Object.entries(D.categorias).filter(([k])=>n[k])].map(([k,l])=>`<option value="${esc(k)}" ${k===cat?'selected':''}>${esc(l)}</option>`).join('');
 }
 function render(){
   const q=norm($('q').value.trim()),srt=$('sort').value;
@@ -558,7 +565,10 @@ function hide(){if(!open)return;$(open).classList.remove('on');$('shade').classL
 
 /* ---------- eventos ---------- */
 $('chips').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;cat=b.dataset.c;chips();render();$('catalogo').scrollIntoView({block:'start'})});
-$('q').addEventListener('input',render);$('sort').addEventListener('change',render);
+$('q').addEventListener('input',render);
+$('sort').addEventListener('change',()=>{$('sort2').value=$('sort').value;render()});
+$('sort2').addEventListener('change',()=>{$('sort').value=$('sort2').value;render()});
+$('catSel').addEventListener('change',()=>{cat=$('catSel').value;chips();render();$('catalogo').scrollIntoView({block:'start'})});
 document.addEventListener('click',e=>{
   const o=e.target.closest('[data-open]');if(o){openP(o.dataset.open);return}
   if(e.target.closest('[data-close]')||e.target.id==='shade'){hide();return}
