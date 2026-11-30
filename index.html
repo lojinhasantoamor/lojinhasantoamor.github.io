@@ -242,7 +242,7 @@ body.locked{overflow:hidden}
    <select id="sort" class="sort" aria-label="Ordenar">
     <option value="cat">Ordem do catálogo</option><option value="asc">Menor preço</option><option value="desc">Maior preço</option><option value="az">A–Z</option>
    </select>
-   <button class="cartbtn" id="openCart" aria-label="Abrir sacolinha"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 7h12l-1 13H7L6 7Z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg><span class="lbl">Sacolinha</span><span class="badge" id="badge">0</span></button>
+   <button class="cartbtn" id="openCart" aria-label="Abrir carrinho"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a1 1 0 0 0 1 .8h9.6a1 1 0 0 0 1-.8L21 7H6"/></svg><span class="lbl">Carrinho</span><span class="badge" id="badge">0</span></button>
   </div>
   <div class="chips" id="chips" role="toolbar" aria-label="Categorias"></div>
   <nav class="nav" id="nav"><a href="#catalogo">Produtos</a><a href="#historia" data-sec="historia">Nossa história</a><a href="#revenda" data-sec="revenda">Revenda</a><a href="#entrega" data-sec="entrega">Antes de pedir</a><a href="#parceiras" data-sec="parceiras">Lojas parceiras</a></nav>
@@ -304,8 +304,8 @@ body.locked{overflow:hidden}
  </div>
 </div>
 
-<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Sacolinha">
- <header><h3>Sua sacolinha</h3><button class="close" data-close aria-label="Fechar">×</button></header>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Carrinho">
+ <header><h3>Seu carrinho</h3><button class="close" data-close aria-label="Fechar">×</button></header>
  <div class="lines" id="lines"></div>
  <form class="checkout" id="checkout" novalidate>
   <div class="prog" id="prog"></div><div class="sub" id="subRow"><span>Subtotal</span><span id="subtotal">R$ 0,00</span></div><div class="sub disc" id="discRow" hidden><span id="discLbl">Desconto</span><span id="disc"></span></div><div class="total"><span>Total</span><span id="total">R$ 0,00</span></div>
@@ -420,7 +420,7 @@ function renderLoja(l){
   sec('parceiras',l.parceiras_mostrar&&(l.parceiras||[]).length);$('lTit').textContent=l.parceiras_titulo||'';$('lTxt').textContent=l.parceiras_texto||'';
   $('lList').innerHTML=(l.parceiras||[]).map(p=>`<div class="partner"><h3>${esc(p.nome)}</h3><p>${esc(p.descricao)}</p>${(p.contatos||[]).map(c=>`<a href="https://wa.me/${numWa(c.telefone)}" target="_blank" rel="noopener">${esc(c.nome)} · ${esc(c.telefone)}<span>WhatsApp</span></a>`).join('')}</div>`).join('');
   $('fTxt').innerHTML=esc(l.rodape||'')+'<br><b style="color:#fff">'+esc(l.rodape_assinatura||'')+'</b>';
-  $('fLegal').innerHTML='<span>© '+new Date().getFullYear()+' '+esc(l.legal_nome||'Santo Amor')+(l.legal_cnpj?' · CNPJ '+esc(l.legal_cnpj):'')+'. Todos os direitos reservados.</span>'+(l.legal_texto?'<span>'+esc(l.legal_texto)+'</span>':'');
+  $('fLegal').innerHTML='<span>© '+new Date().getFullYear()+' '+esc(l.legal_nome||'Santo Amor')+(l.legal_cnpj?' · CNPJ '+esc(l.legal_cnpj):'')+(l.legal_local?' · '+esc(l.legal_local):'')+'. Todos os direitos reservados.</span>'+(l.legal_texto?'<span>'+esc(l.legal_texto)+'</span>':'');
   $('fCont').innerHTML=l.contatos.map(c=>esc(c.nome+' '+c.telefone)).join(' · ')+(l.instagram?'<br>@'+esc(l.instagram.replace(/^@/,'')):'');
   const ce=$('cEnt'),cur=ce.value;ce.innerHTML=(l.recebimento||[]).map(r=>`<option>${esc(r)}</option>`).join('');if([...ce.options].some(o=>o.value===cur))ce.value=cur;
   $('sBtns').innerHTML=contactButtons(one()?'Enviar pedido para ':'');$('sBtns').style.gridTemplateColumns=one()?'1fr':'';$('sTo').hidden=one();gateButtons();
@@ -492,7 +492,7 @@ function upd(){
   const st=$('mStock');
   if(o.disp==null){st.className='stock ok';st.textContent='Sob encomenda'}
   else if(o.disp===0){st.className='stock no';st.textContent='Esgotado no momento'}
-  else if(r===0){st.className='stock low';st.textContent='Você já colocou todas as unidades disponíveis na sacolinha'}
+  else if(r===0){st.className='stock low';st.textContent='Você já colocou todas as unidades disponíveis no carrinho'}
   else if(o.disp<=(LOJA.ultimas||0)){st.className='stock low';st.textContent='Só '+o.disp+(o.disp===1?' unidade disponível':' unidades disponíveis')}
   else{st.className='stock ok';st.textContent='Disponível'}
   const can=o.disp==null||r>0;
@@ -506,11 +506,11 @@ function addCur(){
   if(r!==Infinity)q=Math.min(q,r);if(q<=0)return;
   const pref=$('mPref').value.trim(),key=cur.id+'|'+o.id+'|'+pref;
   const ex=cart.find(l=>l.key===key);if(ex)ex.q+=q;else cart.push({key,card:cur.id,op:o.id,pref,q});
-  save();hide();toast(cur.nome+' foi para a sacolinha');
+  save();hide();toast(cur.nome+' foi para o carrinho');
   const b=$('badge');b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump');
 }
 
-/* ---------- sacolinha: sempre confere com o estoque mais recente ---------- */
+/* ---------- carrinho: sempre confere com o estoque mais recente ---------- */
 function lineInfo(l){const c=byId[l.card];const o=c&&c.opcoes.find(x=>x.id===l.op);return {c,o}}
 function reconcile(){
   if(!D)return;let changed=[];
@@ -536,9 +536,9 @@ function drawCart(){
   if(promoOn()){const falta=(LOJA.promo_minimo||0)-st;pr.className='prog'+(falta<=0?' ok':'');
     pr.innerHTML=falta<=0?'Você ganhou '+pct()+' de desconto!':'Faltam '+brl(falta)+' para ganhar '+pct()+' de desconto<i><b style="width:'+Math.min(100,st/(LOJA.promo_minimo||1)*100)+'%"></b></i>'}
   $('lines').innerHTML=cart.length?cart.map((l,k)=>{const{c,o}=lineInfo(l);const lbl=[o.rotulo,l.pref].filter(Boolean).join(' · ');
-    return `<div class="line${l.q?'':' out'}">${pic(c,o)}<div><b>${esc(c.nome)}</b>${lbl?`<small>${esc(lbl)}</small>`:''}<small>${brl(o.preco)} cada</small>${c.encomenda?'<small class="warn">Consultar tempo de produção</small>':''}${l.q?'':'<span class="warn">Esgotou: remova da sacolinha</span>'}</div>
+    return `<div class="line${l.q?'':' out'}">${pic(c,o)}<div><b>${esc(c.nome)}</b>${lbl?`<small>${esc(lbl)}</small>`:''}<small>${brl(o.preco)} cada</small>${c.encomenda?'<small class="warn">Consultar tempo de produção</small>':''}${l.q?'':'<span class="warn">Esgotou: remova do carrinho</span>'}</div>
     <div class="r"><div class="qty"><button data-lq="${k}" data-d="-1" aria-label="Menos">−</button><input data-li="${k}" type="number" value="${l.q}" aria-label="Quantidade"><button data-lq="${k}" data-d="1" aria-label="Mais">+</button></div><strong>${brl(o.preco*l.q)}</strong><button class="rm" data-rm="${k}">Remover</button></div></div>`}).join('')
-    :'<div class="empty" style="padding:40px 0">Sua sacolinha está vazia.<br>Toque em + nos produtos para adicionar.</div>';
+    :'<div class="empty" style="padding:40px 0">Seu carrinho está vazio.<br>Toque em + nos produtos para adicionar.</div>';
   $('lines').querySelectorAll('.line>img,.line>.noimg').forEach(e=>e.classList.add('thumb'));
   $('checkout').hidden=!live().length;
   const f=store.get('form',{});['cNome','cEjc','cEnt','cObs'].forEach(i=>{if(f[i]!=null&&document.activeElement!==$(i))$(i).value=f[i]});
@@ -581,7 +581,7 @@ $('lines').addEventListener('change',e=>{const i=e.target.dataset.li;if(i==null)
 $('checkout').addEventListener('input',()=>{const f={};['cNome','cEjc','cEnt','cObs'].forEach(i=>f[i]=$(i).value);store.set('form',f);links()});
 $('checkout').addEventListener('submit',e=>e.preventDefault());
 $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(msg(0));toast('Pedido copiado')}catch(e){toast('Não foi possível copiar aqui')}});
-$('clear').addEventListener('click',()=>{const b=$('clear');if(b.dataset.sure){cart=[];save();delete b.dataset.sure;b.textContent='Esvaziar';toast('Sacolinha esvaziada')}else{b.dataset.sure=1;b.textContent='Toque de novo para esvaziar';setTimeout(()=>{delete b.dataset.sure;b.textContent='Esvaziar'},3000)}});
+$('clear').addEventListener('click',()=>{const b=$('clear');if(b.dataset.sure){cart=[];save();delete b.dataset.sure;b.textContent='Esvaziar';toast('Carrinho esvaziado')}else{b.dataset.sure=1;b.textContent='Toque de novo para esvaziar';setTimeout(()=>{delete b.dataset.sure;b.textContent='Esvaziar'},3000)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')hide();if(e.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$('q').focus()}});
 
 /* ---------- início ---------- */
