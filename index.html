@@ -517,7 +517,7 @@ function openP(id,keep){
   const showOpts=c.opcoes.length>1||(c.opcoes[0]&&c.opcoes[0].rotulo);
   $('mOpt').innerHTML=showOpts?'<label>Escolha</label><div class="opts">'+c.opcoes.map((o,k)=>`<button class="opt" data-o="${k}" aria-pressed="${k===sel}" ${o.disp===0?'disabled':''}>${esc(o.rotulo||'Único')}<small>${o.disp===0?'esgotado':brl(o.preco)}</small></button>`).join('')+'</div>':'';
   $('mFree').hidden=!isPref(c);
-  $('mNote').textContent=c.minimo?'Quantidade mínima: '+c.minimo+' unidades.':'';
+  $('mNote').textContent=[c.minimo?'Quantidade mínima: '+c.minimo+' unidades.':'',c.sem_promo&&promoOn()?'Produto personalizado: não entra na promoção de '+pct()+'.':''].filter(Boolean).join(' ');
   $('mAsk').textContent=c.encomenda?'Consultar tempo de produção no WhatsApp →':'Tirar dúvida sobre este produto no WhatsApp →';
   $('mAsk').href=wa(0,c.encomenda?ola(ct(0))+' Gostaria de saber o tempo de produção dos bottons personalizados (mínimo de '+(c.minimo||100)+' unidades).':ola(ct(0))+' Tenho uma dúvida sobre o produto "'+c.nome+'" do catálogo Santo Amor.');
   upd();if(!same)show('modal');
@@ -590,19 +590,22 @@ function reconcile(){
 const live=()=>cart.filter(l=>l.q>0);
 const sum=()=>live().reduce((s,l)=>s+lineInfo(l).o.preco*l.q,0);
 const promoOn=()=>!!(LOJA.promo_ativa&&LOJA.promo_percentual>0);
-const desconto=st=>promoOn()&&st>=(LOJA.promo_minimo||0)?Math.round(st*LOJA.promo_percentual)/100:0;
+// a promoção vale só para os produtos que participam (personalizados ficam de fora)
+const naPromo=()=>live().reduce((s,l)=>{const{c,o}=lineInfo(l);return s+(c.sem_promo?0:o.preco*l.q)},0);
+const desconto=()=>{const b=naPromo();return promoOn()&&b>0&&b>=(LOJA.promo_minimo||0)?Math.round(b*LOJA.promo_percentual)/100:0};
+const temForaPromo=()=>live().some(l=>lineInfo(l).c.sem_promo);
 const pct=()=>String(LOJA.promo_percentual).replace('.',',')+'%';
 function save(){reconcile();drawCart()}
 function drawCart(){
   if(!D)return;
   $('badge').textContent=live().reduce((s,l)=>s+l.q,0);
-  const st=sum(),dc=desconto(st);$('subtotal').textContent=brl(st);$('total').textContent=brl(st-dc);
-  $('discRow').hidden=!dc;$('discLbl').textContent='Desconto de '+pct();$('disc').textContent='− '+brl(dc);$('subRow').hidden=!dc;
+  const st=sum(),dc=desconto(),base=naPromo();$('subtotal').textContent=brl(st);$('total').textContent=brl(st-dc);
+  $('discRow').hidden=!dc;$('discLbl').textContent='Desconto de '+pct()+(temForaPromo()?' (exceto personalizados)':'');$('disc').textContent='− '+brl(dc);$('subRow').hidden=!dc;
   const pr=$('prog');pr.hidden=!promoOn();
-  if(promoOn()){const falta=(LOJA.promo_minimo||0)-st;pr.className='prog'+(falta<=0?' ok':'');
-    pr.innerHTML=falta<=0?'Você ganhou '+pct()+' de desconto!':'Faltam '+brl(falta)+' para ganhar '+pct()+' de desconto<i><b style="width:'+Math.min(100,st/(LOJA.promo_minimo||1)*100)+'%"></b></i>'}
+  if(promoOn()){const falta=(LOJA.promo_minimo||0)-base;pr.className='prog'+(falta<=0&&base>0?' ok':'');
+    pr.innerHTML=(falta<=0&&base>0?'Você ganhou '+pct()+' de desconto!':'Faltam '+brl(falta)+' para ganhar '+pct()+' de desconto<i><b style="width:'+Math.min(100,base/(LOJA.promo_minimo||1)*100)+'%"></b></i>')+(temForaPromo()?'<small style="display:block;font-weight:500;margin-top:6px">Produtos personalizados não entram na promoção.</small>':'')}
   $('lines').innerHTML=cart.length?cart.map((l,k)=>{const{c,o}=lineInfo(l);const lbl=[o.rotulo,l.pref].filter(Boolean).join(' · ');
-    return `<div class="line${l.q?'':' out'}">${pic(c,o)}<div><b>${esc(c.nome)}</b>${lbl?`<small>${esc(lbl)}</small>`:''}<small>${brl(o.preco)} cada</small>${c.encomenda?'<small class="warn">Consultar tempo de produção</small>':''}${l.q?'':'<span class="warn">Esgotou: remova do carrinho</span>'}</div>
+    return `<div class="line${l.q?'':' out'}">${pic(c,o)}<div><b>${esc(c.nome)}</b>${lbl?`<small>${esc(lbl)}</small>`:''}<small>${brl(o.preco)} cada</small>${c.sem_promo&&promoOn()?'<small class="warn">Fora da promoção</small>':''}${c.encomenda?'<small class="warn">Consultar tempo de produção</small>':''}${l.q?'':'<span class="warn">Esgotou: remova do carrinho</span>'}</div>
     <div class="r"><div class="qty"><button data-lq="${k}" data-d="-1" aria-label="Menos">−</button><input data-li="${k}" type="number" value="${l.q}" aria-label="Quantidade"><button data-lq="${k}" data-d="1" aria-label="Mais">+</button></div><strong>${brl(o.preco*l.q)}</strong><button class="rm" data-rm="${k}">Remover</button></div></div>`}).join('')
     :'<div class="empty" style="padding:40px 0">Seu carrinho está vazio.<br>Toque em + nos produtos para adicionar.</div>';
   $('lines').querySelectorAll('.line>img,.line>.noimg').forEach(e=>e.classList.add('thumb'));
@@ -614,7 +617,7 @@ function msg(who){
   const g=i=>$(i).value.trim();
   return ola(ct(who))+' Gostaria de fazer um pedido pelo catálogo Santo Amor:\n\n'+
     live().map(l=>{const{c,o}=lineInfo(l);const x=[o.rotulo,l.pref].filter(Boolean).join(', ');return '• '+l.q+'x '+c.nome+(x?' ('+x+')':'')+' — '+brl(o.preco*l.q)+(c.encomenda?' — *gostaria de saber o tempo de produção*':'')}).join('\n')+
-    (desconto(sum())?'\n\nSubtotal: '+brl(sum())+'\nDesconto de '+pct()+': − '+brl(desconto(sum())):'')+'\n\n*Total: '+brl(sum()-desconto(sum()))+'*\n\n'+(g('cNome')?'Nome: '+g('cNome')+'\n':'')+(g('cEjc')?'Cidade/bairro: '+g('cEjc')+'\n':'')+'Recebimento: '+g('cEnt')+(g('cObs')?'\nObs.: '+g('cObs'):'');
+    (desconto()?'\n\nSubtotal: '+brl(sum())+'\nDesconto de '+pct()+(temForaPromo()?' (exceto personalizados)':'')+': − '+brl(desconto()):'')+'\n\n*Total: '+brl(sum()-desconto())+'*\n\n'+(g('cNome')?'Nome: '+g('cNome')+'\n':'')+(g('cEjc')?'Cidade/bairro: '+g('cEjc')+'\n':'')+'Recebimento: '+g('cEnt')+(g('cObs')?'\nObs.: '+g('cObs'):'');
 }
 function links(){$('sBtns').querySelectorAll('a').forEach((x,i)=>x.href=wa(i,msg(i)))}
 /* ---------- abrir/fechar ---------- */
