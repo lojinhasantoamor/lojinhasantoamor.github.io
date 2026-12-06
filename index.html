@@ -147,6 +147,9 @@ footer .logo{width:64px;aspect-ratio:264/298;color:#fff}
 .cprev{left:10px}.cnext{right:10px}
 .dots{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:center;gap:6px}
 .dots i{width:8px;height:8px;border-radius:50%;background:rgba(20,20,20,.25)}.dots i.on{background:#141414}
+.car .sl{position:relative}
+.cap{position:absolute;left:12px;top:12px;max-width:calc(100% - 90px);padding:5px 12px;border-radius:999px;background:rgba(20,20,20,.75);color:#fff;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cnt{position:absolute;right:12px;top:12px;padding:4px 10px;border-radius:999px;background:rgba(20,20,20,.75);color:#fff;font-size:12px;font-weight:700}
 .nf{position:absolute;right:10px;bottom:10px;padding:3px 9px;border-radius:999px;background:rgba(20,20,20,.72);color:#fff;font-size:12px;font-weight:700}
 .modal .pic img{width:100%;aspect-ratio:1;object-fit:contain}
 .modal .in{padding:26px;display:flex;flex-direction:column;gap:6px}
@@ -468,7 +471,8 @@ function apply(data){
   if(cur&&$('modal').classList.contains('on')){const id=cur.id;byId[id]?openP(id,true):hide()}
 }
 let PLAIN=false;
-const pic=(c,o)=>{const f=(o&&o.foto)||c.foto;const u=f&&(PHOTO[f]||(PLAIN?f:''));return u?`<img src="${u}" alt="${esc(c.nome)}" loading="lazy">`:'<div class="noimg"><div class="logo"></div></div>'};
+const capa=c=>c.foto||((c.opcoes||[]).find(o=>o.foto)||{}).foto;
+const pic=(c,o)=>{const f=(o&&o.foto)||capa(c);const u=f&&(PHOTO[f]||(PLAIN?f:''));return u?`<img src="${u}" alt="${esc(c.nome)}" loading="lazy">`:'<div class="noimg"><div class="logo"></div></div>'};
 function chips(){
   const n={todos:CARDS.length};CARDS.forEach(c=>n[c.cat]=(n[c.cat]||0)+1);
   $('chips').innerHTML=[['todos','Todos'],...Object.entries(D.categorias).filter(([k])=>n[k])].map(([k,l])=>`<button class="chip" data-c="${esc(k)}" aria-pressed="${k===cat}">${esc(l)}<span>${n[k]||0}</span></button>`).join('');
@@ -516,27 +520,36 @@ function openP(id,keep){
   upd();if(!same)show('modal');
 }
 /* fotos do produto: carrossel quando há mais de uma */
-function fotosDe(c,o){const l=[];for(const f of [o&&o.foto,c.foto,...(c.fotos||[])])if(f&&!l.includes(f))l.push(f);return l}
+function fotosDe(c){
+  const l=[],vistas=new Set(),add=(f,rot,oid,out)=>{if(f&&!vistas.has(f)){vistas.add(f);l.push({f,rot,oid,out})}};
+  add(c.foto);(c.fotos||[]).forEach(f=>add(f));
+  (c.opcoes||[]).forEach(o=>add(o.foto,o.rotulo,o.id,o.disp===0));
+  return l;
+}
 const urlFoto=f=>PHOTO[f]||(PLAIN?f:'');
-function galeria(c,o){
-  const fs=fotosDe(c,o).filter(urlFoto);
-  if(fs.length<2)return pic(c,o);
-  return `<div class="car" id="car" tabindex="0" aria-label="Fotos de ${esc(c.nome)}">${fs.map((f,i)=>`<div class="sl"><img src="${urlFoto(f)}" alt="${esc(c.nome)} · foto ${i+1} de ${fs.length}" ${i?'loading="lazy"':''}></div>`).join('')}</div>
+function galeria(c){
+  const fs=fotosDe(c).filter(x=>urlFoto(x.f));
+  if(!fs.length)return pic(c);
+  if(fs.length<2)return `<img src="${urlFoto(fs[0].f)}" alt="${esc(c.nome)}">`;
+  return `<div class="car" id="car" tabindex="0" aria-label="Fotos de ${esc(c.nome)}">${fs.map((x,i)=>`<div class="sl" data-oid="${esc(x.oid||'')}"><img src="${urlFoto(x.f)}" alt="${esc(c.nome+(x.rot?' · '+x.rot:''))} · foto ${i+1} de ${fs.length}" ${i?'loading="lazy"':''}>${x.rot?`<span class="cap">${esc(x.rot)}${x.out?' · esgotado':''}</span>`:''}</div>`).join('')}</div>
   <button class="cnav cprev" type="button" aria-label="Foto anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m15 6-6 6 6 6"/></svg></button>
   <button class="cnav cnext" type="button" aria-label="Próxima foto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m9 6 6 6-6 6"/></svg></button>
-  <div class="dots" aria-hidden="true">${fs.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>`;
+  <div class="dots" aria-hidden="true">${fs.length<=12?fs.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join(''):''}</div><span class="cnt" aria-hidden="true">1/${fs.length}</span>`;
 }
+function irParaOpcao(oid,suave){const car=$('car');if(!car)return;const k=[...car.children].findIndex(s=>s.dataset.oid===oid);if(k>=0)car.scrollTo({left:k*car.clientWidth,behavior:suave?'smooth':'auto'})}
 function ligarCarrossel(){
   const car=$('car');if(!car)return;
   const dots=[...$('mPic').querySelectorAll('.dots i')];
+  const n=car.children.length,cnt=$('mPic').querySelector('.cnt');
   const at=()=>Math.round(car.scrollLeft/Math.max(1,car.clientWidth));
-  const upd=()=>{const i=at();dots.forEach((d,k)=>d.classList.toggle('on',k===i));$('mPic').querySelector('.cprev').disabled=i===0;$('mPic').querySelector('.cnext').disabled=i===dots.length-1};
+  const upd=()=>{const i=at();dots.forEach((d,k)=>d.classList.toggle('on',k===i));if(cnt)cnt.textContent=(i+1)+'/'+n;$('mPic').querySelector('.cprev').disabled=i===0;$('mPic').querySelector('.cnext').disabled=i===n-1};
   car.addEventListener('scroll',()=>requestAnimationFrame(upd),{passive:true});upd();
 }
 function irFoto(d){const car=$('car');if(car)car.scrollTo({left:(Math.round(car.scrollLeft/car.clientWidth)+d)*car.clientWidth,behavior:'smooth'})}
 function upd(){
   const o=op(),r=room(o),mn=cur.minimo||1;
-  const gk=cur.id+'|'+o.id;if(galeria.k!==gk){galeria.k=gk;$('mPic').innerHTML=galeria(cur,o);ligarCarrossel()}
+  if(galeria.k!==cur.id){galeria.k=cur.id;galeria.o=null;$('mPic').innerHTML=galeria(cur);ligarCarrossel()}
+  if(galeria.o!==o.id){const primeira=galeria.o===null;galeria.o=o.id;if(o.foto)irParaOpcao(o.id,!primeira)}
   $('mPrice').innerHTML=brl(o.preco)+(cur.minimo?'<small style="font-size:14px;color:var(--soft)"> por unidade</small>':'');
   let q=Math.max(mn,parseInt($('mQty').value)||mn);if(r!==Infinity)q=Math.min(q,Math.max(r,0));$('mQty').value=q||0;
   const st=$('mStock');
