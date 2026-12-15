@@ -366,6 +366,19 @@ const norm=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const ct=i=>LOJA.contatos[i]||LOJA.contatos[0]||{nome:'',telefone:''};
 const wa=(i,txt)=>'https://wa.me/'+numWa(ct(i).telefone)+(txt?'?text='+encodeURIComponent(txt):'');
 const store={get(k,d){try{const v=localStorage.getItem('sa_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('sa_'+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem('sa_'+k)}catch(e){}}};
+/* ---------- API do GitHub: sem login ela aceita só 60 consultas/hora por internet (somando todos
+   os aparelhos da mesma rede). O site lê o arquivo publicado (sem limite) e usa a API só para conferir,
+   no máximo a cada 5 min por navegador (todas as abas juntas); se o GitHub avisar que o limite acabou,
+   para até a hora que ele informa. ---------- */
+const API_INTERVALO=5*60e3,API_RESERVA=10;
+const api={
+  livre(){return Date.now()>=store.get('api_pausa',0)},
+  vez(){if(!api.livre())return false;if(Date.now()-store.get('api_ultima',0)<API_INTERVALO)return false;
+    store.set('api_ultima',Date.now());return true},
+  anotar(r){const rest=parseInt(r.headers.get('x-ratelimit-remaining')),reset=parseInt(r.headers.get('x-ratelimit-reset'));
+    if(r.status===403||r.status===429||(!isNaN(rest)&&rest<=API_RESERVA))
+      store.set('api_pausa',reset?reset*1000+5000:Date.now()+15*60e3)}
+};
 const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),2200)};
 const isPref=c=>/v[aá]ri|sortid/i.test(c.desc||'');
 
@@ -377,24 +390,25 @@ function readLink(){
   if(m){store.set('acc',{id:m[1],s:m[2]});history.replaceState(null,'',location.pathname+location.search);return {id:m[1],s:m[2]}}
   return store.get('acc',null);
 }
-function srcUrls(name){
+function srcUrls(name,comApi){
   const urls=[],host=location.hostname;
-  if(host.endsWith('.github.io')){const owner=host.split('.')[0],seg=location.pathname.split('/').filter(Boolean)[0];
+  if(comApi&&api.livre()&&host.endsWith('.github.io')){const owner=host.split('.')[0],seg=location.pathname.split('/').filter(Boolean)[0];
     const repo=seg&&!seg.includes('.')?seg:host;urls.push({u:`https://api.github.com/repos/${owner}/${repo}/contents/${name}`,api:1})}
   urls.push({u:name+'?t='+Date.now()});return urls;
 }
-async function getJSON(name,preferPages){
-  let list=srcUrls(name);if(preferPages)list=list.reverse();
+async function getJSON(name,preferPages,comApi){
+  let list=srcUrls(name,comApi);if(preferPages)list=list.reverse();
   for(const x of list){try{const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);
     const r=await fetch(x.u,{cache:'no-store',signal:c.signal,headers:x.api?{Accept:'application/vnd.github.raw+json'}:{}});clearTimeout(t);
+    if(x.api)api.anotar(r);
     if(r.ok)return await r.json()}catch(e){}}
   throw new Error('rede');
 }
 async function aes(key,iv,ct){const k=await crypto.subtle.importKey('raw',key,'AES-GCM',false,['decrypt']);return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv},k,ct))}
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function openBox(box){return aes(DK,ub64(box.iv),b64(box.ct))}
-async function unlock(){
-  const acc=await getJSON('acesso.json');if(acc.contatos)gateButtons(acc.contatos);
+async function unlock(comApi){
+  const acc=await getJSON('acesso.json',false,comApi);if(acc.contatos)gateButtons(acc.contatos);
   if(acc.aberto){DK=b64(acc.aberto);unlock.kid=acc.kid;return true}
   const e=ACC&&acc.links[ACC.id];
   if(!e)return false;
@@ -411,10 +425,11 @@ async function loadPhotos(kid){
   loadPhotos.kid=kid;
 }
 async function loadData(tries=3){
+  const comApi=api.vez();
   for(let i=0;i<tries;i++){
     try{
-      if(!(await unlock()))return 'negado';
-      const box=await getJSON('catalogo.enc');
+      if(!(await unlock(comApi)))return 'negado';
+      const box=await getJSON('catalogo.enc',false,comApi);
       if(box.kid!==unlock.kid)throw new Error('kid');
       const data=JSON.parse(new TextDecoder().decode(await openBox(box)));
       await loadPhotos(unlock.kid);
@@ -698,14 +713,15 @@ const abrir=()=>{document.body.classList.remove('locked');$('gate').hidden=true;
 async function getPlain(viaApi){
   // catálogo público: arquivo pequeno e aberto. Pages primeiro (rápido); API do GitHub para conferir o mais novo
   const host=location.hostname;let url='catalogo.json?t='+Date.now(),h={};
-  if(viaApi){if(!host.endsWith('.github.io'))return null;const owner=host.split('.')[0],seg=location.pathname.split('/').filter(Boolean)[0];
+  if(viaApi){if(!host.endsWith('.github.io')||!api.livre())return null;const owner=host.split('.')[0],seg=location.pathname.split('/').filter(Boolean)[0];
     url=`https://api.github.com/repos/${owner}/${seg&&!seg.includes('.')?seg:host}/contents/catalogo.json`;h={Accept:'application/vnd.github.raw+json'}}
   const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);
   try{const r=await fetch(url,{cache:'no-store',signal:c.signal,headers:h});clearTimeout(t);
+    if(viaApi)api.anotar(r);
     if(r.status===404)return 'nao';if(!r.ok)return null;const d=await r.json();return d&&d.cards?d:null}catch(e){clearTimeout(t);return null}
 }
 function aplicarPlain(d){if(!d||typeof d!=='object')return;if(D&&D.atualizado&&d.atualizado&&d.atualizado<=D.atualizado&&PLAIN)return;PLAIN=true;apply(d);store.set('cat_cache',d);abrir()}
-async function atualizarPlain(){const a=await getPlain(true);if(a&&a!=='nao')aplicarPlain(a)}
+async function atualizarPlain(){if(!api.vez())return;const a=await getPlain(true);if(a&&a!=='nao')aplicarPlain(a)}
 if(/^#(produto|carrinho)$/.test(location.hash))try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
 hero(LOJA);gateButtons();
 ACC=readLink();
@@ -726,8 +742,10 @@ $('gateRetry').addEventListener('click',()=>{$('gateRetry').hidden=true;$('gateM
 boot();
 window.addEventListener('hashchange',()=>{if(/^#[0-9a-f]{8}\./.test(location.hash)){ACC=readLink();$('gateMsg').textContent='Carregando o catálogo…';boot()}});
 const recarregar=()=>{if(!D||document.hidden)return;if(PLAIN){getPlain(false).then(d=>{if(d&&d!=='nao')aplicarPlain(d)});atualizarPlain()}else loadData(1).then(r=>{if(r==='negado'){store.del('acc');location.reload()}})};
-setInterval(recarregar,90000);
+setInterval(recarregar,60000);           // arquivo publicado: sem limite; a API só quando for a vez
 document.addEventListener('visibilitychange',recarregar);
+// outra aba deste aparelho recebeu o catálogo novo: mostra aqui também, sem consultar de novo
+window.addEventListener('storage',e=>{if(e.key==='sa_cat_cache'&&e.newValue&&PLAIN){try{aplicarPlain(JSON.parse(e.newValue))}catch(x){}}});
 
 }
 </script>
