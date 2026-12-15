@@ -193,7 +193,7 @@ footer .logo{width:64px;aspect-ratio:264/298;color:#fff}
 
 .card .ph{position:relative}
 .tag{position:absolute;top:10px;left:10px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;background:var(--ink);color:var(--bg)}
-.tag.low{background:#a3122a;color:#fff}.tag.enc{background:#f1ede9;color:#141414}
+.tag.low{background:#a3122a;color:#fff}.tag.enc{background:#f1ede9;color:#141414}.tag.new{background:#b8893b;color:#fff}
 .card.out .ph img{opacity:.45;filter:grayscale(1)}
 .card.out .price{color:var(--soft)}
 .noimg{width:100%;height:100%;display:grid;place-items:center;background:#f6f3f1}
@@ -492,7 +492,7 @@ let PLAIN=false;
 const capa=c=>c.foto||((c.opcoes||[]).find(o=>o.foto)||{}).foto;
 const pic=(c,o)=>{const f=(o&&o.foto)||capa(c);const u=f&&(PHOTO[f]||(PLAIN?f:''));return u?`<img src="${u}" alt="${esc(c.nome)}" loading="lazy">`:'<div class="noimg"><div class="logo"></div></div>'};
 function chips(){
-  const n={todos:CARDS.length};CARDS.forEach(c=>n[c.cat]=(n[c.cat]||0)+1);
+  const n={todos:CARDS.length};CARDS.forEach(c=>{n[c.cat]=(n[c.cat]||0)+1;if(c.novo&&c.cat!=='novidades')n.novidades=(n.novidades||0)+1});
   $('chips').innerHTML=[['todos','Todos'],...Object.entries(D.categorias).filter(([k])=>n[k])].map(([k,l])=>`<button class="chip" data-c="${esc(k)}" aria-pressed="${k===cat}">${esc(l)}<span>${n[k]||0}</span></button>`).join('');
   const secs=[...document.querySelectorAll('#nav a[data-sec]')].filter(x=>!x.hidden).map(x=>[x.dataset.sec,x.textContent]);
   $('catSel').innerHTML='<optgroup label="Produtos">'+[['todos','Todos os produtos'],...Object.entries(D.categorias).filter(([k])=>n[k])].map(([k,l])=>`<option value="${esc(k)}" ${k===cat?'selected':''}>${esc(l)}</option>`).join('')+'</optgroup>'+
@@ -500,7 +500,7 @@ function chips(){
 }
 function render(){
   const q=norm($('q').value.trim()),srt=$('sort').value;
-  let list=CARDS.filter(c=>(cat==='todos'||c.cat===cat)&&(!q||q.split(/\s+/).every(w=>c.s.includes(w))));
+  let list=CARDS.filter(c=>(cat==='todos'||c.cat===cat||(cat==='novidades'&&c.novo))&&(!q||q.split(/\s+/).every(w=>c.s.includes(w))));
   if(srt==='asc')list=[...list].sort((a,b)=>a.min-b.min);
   if(srt==='desc')list=[...list].sort((a,b)=>b.max-a.max);
   if(srt==='az')list=[...list].sort((a,b)=>a.nome.localeCompare(b.nome,'pt'));
@@ -508,7 +508,7 @@ function render(){
   $('count').textContent=list.length+(list.length===1?' produto':' produtos')+(cat!=='todos'?' em '+D.categorias[cat]:'')+(q?' para “'+$('q').value.trim()+'”':'');
   $('grid').innerHTML=list.length?list.map(c=>{
     const nf=fotosDe(c).length;
-    const tag=c.encomenda?'<span class="tag enc">Sob encomenda</span>':c.out?'<span class="tag">Esgotado</span>':c.tot<=(LOJA.ultimas||0)?'<span class="tag low">Últimas unidades</span>':'';
+    const tag=c.encomenda?'<span class="tag enc">Sob encomenda</span>':c.out?'<span class="tag">Esgotado</span>':c.tot<=(LOJA.ultimas||0)?'<span class="tag low">Últimas unidades</span>':c.novo?'<span class="tag new">Novidade</span>':'';
     const meta=c.desc||c.opcoes.map(o=>o.rotulo).filter(Boolean).slice(0,3).join(' · ')+(c.opcoes.length>3?' …':'');
     return `<article class="card${c.out?' out':''}">
     <button class="ph" data-open="${esc(c.id)}" aria-label="Ver ${esc(c.nome)}">${pic(c)}${tag}${nf>1?`<span class="nf">${nf} fotos</span>`:''}</button>
